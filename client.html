@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Система сповіщень зоотоварів</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f4f6f8;
+    }
+
+    h1 {
+      color: #263238;
+    }
+
+    .status {
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 10px;
+      width: 65%;
+      margin-right: 5px;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin: 5px 0;
+      cursor: pointer;
+    }
+
+    li {
+      background: white;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Система сповіщень зоотоварів</h1>
+
+  <div class="status" id="status">Підключення до сервера...</div>
+
+  <h3>Перевірка з'єднання</h3>
+  <button id="pingBtn">Надіслати Ping</button>
+
+  <h3>Глобальне сповіщення</h3>
+  <input
+    type="text"
+    id="messageInput"
+    placeholder="Введіть текст сповіщення"
+  >
+  <button id="sendBtn">Надіслати всім</button>
+
+  <h3>Отримані події</h3>
+  <ul id="eventsList"></ul>
+
+  <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+
+  <script>
+    const socket = io('http://localhost:3000');
+
+    const status = document.getElementById('status');
+    const eventsList = document.getElementById('eventsList');
+
+    function addEvent(title, data) {
+      const item = document.createElement('li');
+
+      item.textContent =
+        title + ': ' + JSON.stringify(data);
+
+      eventsList.prepend(item);
+    }
+
+    socket.on('connect', () => {
+      status.textContent = 'Підключено! ID: ' + socket.id;
+      status.style.color = 'green';
+    });
+
+ socket.on('disconnect', () => {
+  status.textContent = 'З’єднання втрачено';
+  status.style.color = 'red';
+});
+
+    socket.on('pong', (data) => {
+      addEvent('Відповідь Pong', data);
+    });
+
+    socket.on('globalAlert', (data) => {
+      addEvent('Глобальне сповіщення', data);
+    });
+
+    document.getElementById('pingBtn').addEventListener('click', () => {
+      socket.emit('ping', { message: 'ping' });
+    });
+
+    document.getElementById('sendBtn').addEventListener('click', () => {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+
+      if (!message) {
+        alert('Введіть текст сповіщення!');
+        return;
+      }
+
+      socket.emit('broadcastNotification', message);
+      input.value = '';
+    });
+  </script>
+</body>
+</html>
